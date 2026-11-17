@@ -9,6 +9,7 @@ description: >-
   relying on a detector for coverage someone has attested to. Each layer states the recommended
   state, the read that shows conformance, what non-conformance costs, and the sibling that repairs
   it. Read-only throughout - it reports conformance and routes, and changes nothing.
+license: Apache-2.0 (https://github.com/kongrawd/aiops-lab/blob/main/LICENSE)
 metadata:
   agent_types:
     - PREVENTION

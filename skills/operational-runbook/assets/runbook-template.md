@@ -8,6 +8,10 @@ name: <service>-<subject>-<action>   # lowercase and hyphens only, max 64 chars,
 description: >-
   <100-1024 characters. The situation, the observable trigger, and when an operator or
   agent should reach for this. Written so relevance can be judged without opening the file.>
+license: <SPDX id> (<URL of the collection's LICENSE>)   # identifier first so a parser
+                              # reading the leading token gets valid SPDX; the URL is what
+                              # survives when one runbook is copied out on its own, since
+                              # the licence file itself does not travel with it.
 metadata:
   agent_types:
     - <GENERIC | CHAT | INCIDENT_TRIAGE | INCIDENT_RCA | INCIDENT_MITIGATION | PREVENTION>

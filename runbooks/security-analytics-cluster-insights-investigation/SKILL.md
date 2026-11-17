@@ -9,6 +9,7 @@ description: >-
   sharding recommendation is open on a domain running detectors, or when a recommendation has
   already been applied and the condition did not change. Read-only throughout - it classifies the
   shard population and reports both figures, and changes nothing.
+license: Apache-2.0 (https://github.com/kongrawd/aiops-lab/blob/main/LICENSE)
 metadata:
   agent_types:
     - INCIDENT_TRIAGE

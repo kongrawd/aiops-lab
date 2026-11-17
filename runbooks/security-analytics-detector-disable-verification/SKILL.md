@@ -9,6 +9,7 @@ description: >-
   condition it was disabled to stop are continuing. Covers reading the workflow flag back
   through the Alerting plugin API, repairing a stale workflow, and the system-index query that
   returns zero hits regardless of what is actually stored.
+license: Apache-2.0 (https://github.com/kongrawd/aiops-lab/blob/main/LICENSE)
 metadata:
   agent_types:
     - INCIDENT_TRIAGE

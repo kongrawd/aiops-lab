@@ -8,6 +8,7 @@ description: >-
   configuration still lists every rule as enabled. Use this to audit detectors proactively, when
   a rule that should match is producing no findings, after adding rules to an existing detector,
   or before relying on a detector for compliance coverage. Read-only throughout.
+license: Apache-2.0 (https://github.com/kongrawd/aiops-lab/blob/main/LICENSE)
 metadata:
   agent_types:
     - INCIDENT_TRIAGE

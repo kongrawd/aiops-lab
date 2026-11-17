@@ -9,6 +9,7 @@ description: >-
   alerts, produces NoOp triggers, or stops producing findings after rules were added. Read-only
   throughout - it takes the cause from the error, measures the detector's rule count and compiled
   query length against the documented limit, and leaves the decision to simplify or split with you.
+license: Apache-2.0 (https://github.com/kongrawd/aiops-lab/blob/main/LICENSE)
 metadata:
   agent_types:
     - INCIDENT_TRIAGE

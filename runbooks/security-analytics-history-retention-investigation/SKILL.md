@@ -9,6 +9,7 @@ description: >-
   shard-count recommendation turns out to be plugin-owned, or as a periodic check on a domain
   running detectors. Read-only throughout - it establishes the condition and sizes it, and neither
   diagnoses the cause nor repairs anything.
+license: Apache-2.0 (https://github.com/kongrawd/aiops-lab/blob/main/LICENSE)
 metadata:
   agent_types:
     - INCIDENT_TRIAGE

@@ -8,6 +8,7 @@ description: >-
   readiness checks, to report progress while an upgrade is running, to decide whether a stalled
   copy phase needs reaching out about, and to interpret a yellow cluster status during or after
   change. Read-only throughout - it performs no writes and needs no change window.
+license: Apache-2.0 (https://github.com/kongrawd/aiops-lab/blob/main/LICENSE)
 metadata:
   agent_types:          # GENERIC cannot be combined with other values, so it is omitted here
     - INCIDENT_TRIAGE

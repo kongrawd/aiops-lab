@@ -9,6 +9,7 @@ description: >-
   detector reports that its underlying workflow was not found, or after any save that emptied a
   detector's rule list. Recovery requires deleting and recreating the detector, so read the
   impact section before starting.
+license: Apache-2.0 (https://github.com/kongrawd/aiops-lab/blob/main/LICENSE)
 metadata:
   agent_types:
     - INCIDENT_TRIAGE

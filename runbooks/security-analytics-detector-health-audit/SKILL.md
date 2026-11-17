@@ -11,6 +11,7 @@ description: >-
   misbehaving and you do not know which one, when field mappings disappear after a rollover, after
   any bulk detector change, or as a periodic hygiene pass. This runbook flags and counts; it
   diagnoses nothing and repairs nothing. Read-only throughout.
+license: Apache-2.0 (https://github.com/kongrawd/aiops-lab/blob/main/LICENSE)
 metadata:
   agent_types:
     - INCIDENT_TRIAGE

@@ -8,6 +8,7 @@ description: >-
   explanation names the filter decider, when a pre-upgrade validation reports that shards are
   pinned to specific nodes, or when a shard stays unassigned with a filter set on its index. The
   procedure discovers which attribute is responsible rather than assuming one.
+license: Apache-2.0 (https://github.com/kongrawd/aiops-lab/blob/main/LICENSE)
 metadata:
   agent_types:
     - INCIDENT_MITIGATION

@@ -10,6 +10,7 @@ description: >-
   Rules out two other causes with known fixes before pointing at rule content. Where a detector
   is failing outright rather than running slowly, use the percolate-failure runbook instead.
   Read-only throughout.
+license: Apache-2.0 (https://github.com/kongrawd/aiops-lab/blob/main/LICENSE)
 metadata:
   agent_types:
     - INCIDENT_TRIAGE

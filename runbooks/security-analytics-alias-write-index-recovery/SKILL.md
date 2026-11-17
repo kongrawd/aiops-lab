@@ -10,6 +10,7 @@ description: >-
   on an alias stops producing findings with no error, when a detector update fails after an
   alias gained a second member, or as the first check whenever a detector's data source is an
   alias rather than a concrete index.
+license: Apache-2.0 (https://github.com/kongrawd/aiops-lab/blob/main/LICENSE)
 metadata:
   agent_types:
     - INCIDENT_TRIAGE
