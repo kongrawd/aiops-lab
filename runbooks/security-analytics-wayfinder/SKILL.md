@@ -1,6 +1,6 @@
 ---
 # Latest version:
-#   SKILL_BASE_URL=https://github.com/kongrawd/aiops-lab/tree/main npx skill skills/security-analytics-wayfinder
+#   SKILL_BASE_URL=https://github.com/kongrawd/aiops-lab/tree/main npx skill runbooks/security-analytics-wayfinder
 # Re-run that to pick up changes rather than editing a local copy in place.
 name: security-analytics-wayfinder
 description: >-
@@ -14,7 +14,10 @@ description: >-
   upgrade or any prior remediation on detectors. Also use it to decide which signals to monitor so
   a silently broken detector is caught before someone notices. It identifies the component and the
   confirming read; it diagnoses nothing and changes nothing, and is read-only throughout.
+license: Apache-2.0 (https://github.com/kongrawd/aiops-lab/blob/main/LICENSE)
 metadata:
+  skill_shape: router        # not a runbook: this selects among them, so it carries
+                            # none of the runbook sections by design
   agent_types:
     - INCIDENT_TRIAGE
     - PREVENTION

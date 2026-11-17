@@ -76,6 +76,8 @@ Drop any token that repeats another. If the name needs four or more tokens to be
 
 **One directory per runbook**, named for the runbook, with `SKILL.md` at its root — so each one is independently loadable and zippable as an agent skill. Not a single document accumulating procedures.
 
+A collection usually ends up holding one skill that is *not* a runbook — a router that reads a symptom and names which procedure covers it. Give it `metadata.skill_shape: router`, so anything checking the collection against the runbook shape can tell that the absent sections are deliberate rather than missing. Absent means runbook, so no procedure needs the field.
+
 **Cross-reference siblings by name, not by invented identifier.** `rds-replica-promotion-recovery` is stable, greppable and resolves to a directory; `RB-DB-004` requires a registry someone has to maintain, and a reader cannot act on it.
 
 **Say nothing in the document about whether a sibling exists yet.** Give the name and the condition that sends the reader there, and stop. A published runbook that annotates its own references with *not yet written* reads as unfinished, dates the moment the sibling lands, and hands the reader an absence they can do nothing with. The forward reference is still worth making: it names the right destination, and it resolves the day that runbook is added. Report the gaps to whoever owns the collection instead — that is what step 2's skipped-candidate list and your closing summary are for.

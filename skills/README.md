@@ -5,13 +5,13 @@ Agent skills published from this repository. Each directory is a self-contained 
 | Skill | What it does |
 | --- | --- |
 | `operational-runbook` | Turn established knowledge or a past incident into runbooks an operator can execute and that are safe to publish |
-| `security-analytics-wayfinder` | Select which OpenSearch Security Analytics runbook addresses a symptom, routing on a discriminating read rather than on wording |
+
+The runbooks themselves, and the `security-analytics-wayfinder` skill that routes a symptom to the right one, live in [`runbooks/`](../runbooks/) — that directory is a plugin root and is the unit that syncs downstream.
 
 ## Install
 
 ```bash
 SKILL_BASE_URL=https://github.com/kongrawd/aiops-lab/tree/main npx skill skills/operational-runbook
-SKILL_BASE_URL=https://github.com/kongrawd/aiops-lab/tree/main npx skill skills/security-analytics-wayfinder
 ```
 
 ## What a skill here looks like
