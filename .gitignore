@@ -9,8 +9,8 @@
 # Agent tooling
 .claude/
 
-# Outbound contribution tracking - local only, not published
-contrib/
+# Scratch, lab runs and un-sanitized source material - never published
+local/
 
 # Python
 __pycache__/
