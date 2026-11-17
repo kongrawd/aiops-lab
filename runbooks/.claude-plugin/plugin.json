@@ -1,0 +1,10 @@
+{
+  "name": "opensearch-runbooks",
+  "description": "Runbook skills for OpenSearch and OpenSearch Security Analytics: one executable procedure per recurring failure mode, plus a wayfinder that routes a symptom to the right one.",
+  "author": { "name": "kongrawd", "url": "https://github.com/kongrawd" },
+  "homepage": "https://github.com/kongrawd/aiops-lab",
+  "repository": "https://github.com/kongrawd/aiops-lab",
+  "license": "Apache-2.0",
+  "keywords": ["opensearch", "security-analytics", "runbook", "sre", "incident-response"],
+  "skills": ["."]
+}
