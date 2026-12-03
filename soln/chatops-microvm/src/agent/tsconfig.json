@@ -1,0 +1,27 @@
+{
+  "compilerOptions": {
+    "target": "es2023",
+    // `bundler` resolution because esbuild produces the deployed artifact;
+    // NodeNext would demand `.js` suffixes on every relative import for no gain.
+    "module": "esnext",
+    "moduleResolution": "bundler",
+    "lib": ["es2023"],
+    "types": ["node"],
+    "strict": true,
+    "noUncheckedIndexedAccess": true,
+    "exactOptionalPropertyTypes": false,
+    "noUnusedLocals": true,
+    "noImplicitOverride": true,
+    "resolveJsonModule": true,
+    "esModuleInterop": true,
+    "skipLibCheck": true,
+    "noEmit": true
+  },
+  // Includes ../shared: the agent shares mapping, secret and channel code with the
+  // ingest and router functions rather than keeping a copy that can drift.
+  "include": ["src/**/*.ts", "../shared/**/*.ts"],
+  // The pi extension is excluded on purpose. It is loaded by pi via jiti at
+  // runtime and resolves `typebox` and `@earendil-works/pi-coding-agent` from pi's
+  // own install, neither of which exists in this package's node_modules.
+  "exclude": ["pi/**"]
+}

@@ -1,0 +1,33 @@
+{
+  "compilerOptions": {
+    "target": "ES2022",
+    // `bundler` resolution, not NodeNext: everything here is bundled by esbuild
+    // (CDK functions) or transpiled by swc (tests), so extensionless relative
+    // imports are correct and NodeNext's `.js` requirement is pure friction.
+    "module": "ESNext",
+    "moduleResolution": "bundler",
+    "lib": ["es2023"],
+    "strict": true,
+    "noImplicitAny": true,
+    "strictNullChecks": true,
+    "noUncheckedIndexedAccess": true,
+    "noImplicitThis": true,
+    "alwaysStrict": true,
+    "noImplicitReturns": true,
+    "resolveJsonModule": true,
+    "esModuleInterop": true,
+    "inlineSourceMap": true,
+    "inlineSources": true,
+    "skipLibCheck": true,
+    "noEmit": true,
+    "isolatedModules": true,
+    "types": ["jest", "node"]
+  },
+  "exclude": [
+    "node_modules",
+    "cdk.out",
+    // The agent Lambda is a separate package with its own tsconfig, type-checked
+    // inside its Docker build against its own dependency tree.
+    "src/agent"
+  ]
+}

@@ -1,0 +1,23 @@
+{
+  "name": "chatops-agent",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "SQS-driven agent Lambda that runs the pi coding agent inside a Firecracker microVM",
+  "dependencies": {
+    "@aws-lambda-powertools/batch": "^2.35.0",
+    "@aws-lambda-powertools/logger": "^2.35.0",
+    "@aws-lambda-powertools/parameters": "^2.35.0",
+    "@aws-sdk/client-dynamodb": "^3",
+    "@aws-sdk/client-secrets-manager": "^3",
+    "@aws-sdk/client-sqs": "^3",
+    "@aws-sdk/lib-dynamodb": "^3",
+    "@line/bot-sdk": "^11.2.0"
+  },
+  "devDependencies": {
+    "@types/aws-lambda": "^8",
+    "@types/node": "^24",
+    "esbuild": "^0.27.0",
+    "typescript": "^5.9.0"
+  }
+}

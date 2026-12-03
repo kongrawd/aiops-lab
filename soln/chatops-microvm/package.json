@@ -1,0 +1,39 @@
+{
+  "name": "chatops-microvm",
+  "version": "0.1.0",
+  "scripts": {
+    "build": "tsc --noEmit",
+    "build:agent": "tsc --project src/agent/tsconfig.json --noEmit",
+    "watch": "tsc --noEmit -w",
+    "test": "jest",
+    "synth": "cdk synth",
+    "cdk": "cdk"
+  },
+  "devDependencies": {
+    "@swc/core": "^1.15.0",
+    "@swc/jest": "^0.2.39",
+    "@types/aws-lambda": "^8.10.163",
+    "@types/jest": "^30",
+    "@types/node": "^24.10.1",
+    "aws-cdk": "2.1140.0",
+    "jest": "^30",
+    "tsx": "^4.23.0",
+    "typescript": "~7.0.2"
+  },
+  "dependencies": {
+    "@aws-crypto/sha256-js": "^5.2.0",
+    "@aws-lambda-powertools/batch": "^2.35.0",
+    "@aws-lambda-powertools/logger": "^2.35.0",
+    "@aws-lambda-powertools/parameters": "^2.35.0",
+    "@aws-sdk/client-dynamodb": "^3.1130.0",
+    "@aws-sdk/client-secrets-manager": "^3.1130.0",
+    "@aws-sdk/client-sqs": "^3.1130.0",
+    "@aws-sdk/credential-providers": "^3.1130.0",
+    "@aws-sdk/lib-dynamodb": "^3.1130.0",
+    "@line/bot-sdk": "^11.2.0",
+    "@smithy/signature-v4": "^5.7.3",
+    "aws-cdk-lib": "^2.267.0",
+    "constructs": "^10.5.0"
+  },
+  "description": "Chat webhook -> SQS -> filter -> SQS -> AI agent in a Lambda Firecracker microVM"
+}

@@ -1,0 +1,82 @@
+{
+  "_comment": [
+    "Provider profiles: the agent's *behaviour* config, kept separate from the",
+    "stack's topology. A bot-config row names a profile; nothing else in the",
+    "pipeline knows or cares which model or search backend it resolves to.",
+    "",
+    "Everything here stays inside Bedrock. Reasoning is Claude on Bedrock via the",
+    "execution role; search, when enabled, is Bedrock's own built-in Web Search.",
+    "No third-party model or search vendor, so the agent's only egress is to AWS.",
+    "",
+    "credentials.kind:",
+    "  execution-role - use the Lambda role's ambient AWS credentials",
+    "  secret         - read Secrets Manager (ARN comes from the env var named by",
+    "                   secretArnEnv, which CDK sets) into the env var named by envVar",
+    "",
+    "search.backend:",
+    "  none    - no web access at all; the tool is not even registered",
+    "  bedrock - Amazon Bedrock built-in Web Search, on the bedrock-mantle Responses",
+    "            endpoint. Two service constraints, only the first is a real limit:",
+    "            (1) it is served for Bedrock's supported OpenAI GPT models, so",
+    "                search.model names one of those. This does NOT constrain the",
+    "                reasoning model — search is a separate request, which is why a",
+    "                Claude agent can use it.",
+    "            (2) regional: us-east-1, us-east-2, us-west-2, us-gov-west-1. A",
+    "                Lambda elsewhere just calls across regions; no extra resources.",
+    "            Auth is a Bedrock API key (mantle uses a bearer token, not SigV4),",
+    "            which is the only secret any profile needs.",
+    "            IAM: bedrock-websearch:InvokeSearch + :InvokeFetch. Do NOT grant",
+    "            :ExternalWebAccess unless externalWebAccess is deliberately true.",
+    "",
+    "Verify model ids are enabled in your region before deploying:",
+    "  aws bedrock list-inference-profiles",
+    "  aws bedrock list-foundation-models --by-output-modality TEXT"
+  ],
+
+  "bedrock": {
+    "description": "DEFAULT. Claude on Bedrock via the execution role, no web access. No secrets of any kind and no egress beyond Bedrock inference.",
+    "llm": {
+      "provider": "amazon-bedrock",
+      "model": "global.anthropic.claude-sonnet-5",
+      "thinking": "medium"
+    },
+    "credentials": { "kind": "execution-role" },
+    "search": { "backend": "none" },
+    "tools": ["read", "write", "edit", "bash", "grep", "find", "ls"]
+  },
+
+  "bedrock-websearch": {
+    "description": "Claude on Bedrock for reasoning, Bedrock built-in Web Search for grounding. Needs a Bedrock API key secret because the mantle endpoint authenticates with a bearer token. externalWebAccess is false, so retrieval stays inside the AWS boundary.",
+    "llm": {
+      "provider": "amazon-bedrock",
+      "model": "global.anthropic.claude-sonnet-5",
+      "thinking": "medium"
+    },
+    "credentials": { "kind": "execution-role" },
+    "search": {
+      "backend": "bedrock",
+      "model": "openai.gpt-5.6-terra",
+      "region": "us-west-2",
+      "searchContextSize": "low",
+      "externalWebAccess": false,
+      "credentials": {
+        "kind": "secret",
+        "envVar": "AWS_BEARER_TOKEN_BEDROCK",
+        "secretArnEnv": "BEDROCK_API_KEY_SECRET_ARN"
+      }
+    },
+    "tools": ["read", "write", "edit", "bash", "grep", "find", "ls"]
+  },
+
+  "readonly-triage": {
+    "description": "Read-only profile for untrusted channels: no bash, no write, no edit. The agent can inspect the workspace and nothing else.",
+    "llm": {
+      "provider": "amazon-bedrock",
+      "model": "global.anthropic.claude-sonnet-5",
+      "thinking": "low"
+    },
+    "credentials": { "kind": "execution-role" },
+    "search": { "backend": "none" },
+    "tools": ["read", "grep", "find", "ls"]
+  }
+}

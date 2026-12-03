@@ -1,0 +1,27 @@
+{
+  "id": "line",
+  "signature": {
+    "header": "x-line-signature",
+    "algorithm": "sha256",
+    "encoding": "base64"
+  },
+  "eventsPath": "events",
+  "channelIdPath": "destination",
+  "emptyEventsIsChallenge": true,
+  "fields": {
+    "type": "type",
+    "id": "webhookEventId",
+    "messageType": "message.type",
+    "text": "message.text",
+    "replyToken": "replyToken",
+    "userId": "source.userId",
+    "timestamp": "timestamp",
+    "conversationId": ["source.groupId", "source.roomId", "source.userId"],
+    "redelivery": "deliveryContext.isRedelivery"
+  },
+  "accept": {
+    "eventTypes": ["message", "postback"],
+    "messageTypes": ["text"]
+  },
+  "unsupportedReply": "I can only read text messages right now."
+}

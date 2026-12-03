@@ -1,0 +1,30 @@
+{
+  "id": "generic-hmac",
+  "_comment": [
+    "Second mapping shipped to keep the DSL honest: a GitHub-style webhook that",
+    "signs the raw body as hex behind a 'sha256=' prefix, with a single event per",
+    "request rather than an array. Nothing in the pipeline changes — only this file.",
+    "Note: schemes that sign more than the raw body (Slack signs 'v0:ts:body') need",
+    "a code change in signature.ts, not just a mapping."
+  ],
+  "signature": {
+    "header": "x-hub-signature-256",
+    "algorithm": "sha256",
+    "encoding": "hex",
+    "prefix": "sha256="
+  },
+  "eventsPath": "",
+  "channelIdPath": "repository.full_name",
+  "fields": {
+    "type": "action",
+    "id": "delivery_id",
+    "text": "comment.body",
+    "userId": "sender.login",
+    "conversationId": ["issue.number", "repository.full_name"]
+  },
+  "accept": {
+    "eventTypes": ["created", "opened"],
+    "messageTypes": []
+  },
+  "commandPrefix": "/ops"
+}
