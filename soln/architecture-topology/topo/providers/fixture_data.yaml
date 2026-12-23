@@ -1,0 +1,281 @@
+# The fixture estate: 3 clouds, 4 accounts, 4 regions, all four layers.
+#
+# Every awkward case the pipeline must survive is present ON PURPOSE, so the golden
+# tests prove behaviour rather than assume it:
+#
+#   * 3 cloud providers (fixture + azure + gcp) ..... cross-cloud, one canonical model
+#   * 4 tenants under 3 DIFFERENT parent_paths ...... cross-org
+#   * 2 regions in one tenant + a global resource ... cross-region, region=global
+#   * a peering declared from BOTH sides ............ symmetric dedupe -> 1 edge
+#   * a ref into an account never scanned .......... dangling -> observed_only node
+#   * a native_type absent from types.yaml ......... kind=Unknown, counted
+#   * a native_status absent from status.yaml ...... status=NULL, counted
+#   * a native_rel absent from rels.yaml ........... rel=RELATED_TO, counted
+#   * an Azure resource carrying a real FQRI ....... node_id from cloud.resource_id
+#   * a CROSS-LAYER edge (Compute -ASSUMES-> Role) . proves the boundary-node rule:
+#       Compute is not a security citizen, so the security view must still show this
+#       edge with the instance pulled in as a boundary node.
+#   * internet_exposed facets on an LB and an EIP .. facet-driven layer promotion
+#
+# Nothing here touches a cloud API, so the whole pipeline is testable offline.
+
+tenants:
+  - provider: fixture
+    tenant_id: "100000000001"
+    name: fx-prod
+    parent_path: [r-root, ou-workloads, ou-prod]
+    regions: [eu-west-1, us-east-1, null]
+
+  - provider: fixture
+    tenant_id: "100000000002"
+    name: fx-shared-services
+    parent_path: [r-root, ou-platform]
+    regions: [eu-west-1]
+
+  - provider: azure
+    tenant_id: sub-aaaa-bbbb
+    name: az-reporting
+    parent_path: [tenant-root, mg-prod]
+    regions: [westeurope]
+
+  - provider: gcp
+    tenant_id: proj-analytics
+    name: gcp-analytics
+    parent_path: [organizations/123456, folders/7788]
+    regions: [us-central1]
+
+resources:
+  # ======================= fixture / 100000000001 (the "checkout" workload) ====
+  # ---- architecture
+  - { provider: fixture, tenant_id: "100000000001", region: eu-west-1,
+      native_type: "Fixture::Deploy::Stack", native_id: stack-checkout,
+      name: checkout-stack, status: Succeeded, tags: { app: checkout, env: prod } }
+
+  # ---- network
+  - { provider: fixture, tenant_id: "100000000001", region: eu-west-1,
+      native_type: "Fixture::Net::Network", native_id: vpc-fx1,
+      name: prod-vpc, status: available, tags: { app: checkout, env: prod } }
+  - { provider: fixture, tenant_id: "100000000001", region: eu-west-1,
+      native_type: "Fixture::Net::Subnet", native_id: sn-fx1a,
+      name: prod-subnet-a, status: available, zone: eu-west-1a,
+      tags: { app: checkout, env: prod } }
+  - { provider: fixture, tenant_id: "100000000001", region: eu-west-1,
+      native_type: "Fixture::Net::Interface", native_id: eni-fx1,
+      name: checkout-api-eni, status: in-use, tags: { app: checkout } }
+  # internet_exposed facet -> promoted into the security layer as well as network
+  - { provider: fixture, tenant_id: "100000000001", region: eu-west-1,
+      native_type: "Fixture::Net::LoadBalancer", native_id: alb-checkout,
+      name: checkout-alb, status: active, tags: { app: checkout, env: prod } }
+  - { provider: fixture, tenant_id: "100000000001", region: eu-west-1,
+      native_type: "Fixture::Net::Firewall", native_id: sg-checkout,
+      name: checkout-sg, status: available, tags: { app: checkout } }
+  - { provider: fixture, tenant_id: "100000000001", region: eu-west-1,
+      native_type: "Fixture::Net::DnsRecord", native_id: dns-checkout,
+      name: checkout.example.com, status: ACTIVE, tags: { app: checkout } }
+
+  # ---- application
+  - { provider: fixture, tenant_id: "100000000001", region: eu-west-1, zone: eu-west-1a,
+      native_type: "Fixture::Compute::Instance", native_id: i-fx1,
+      name: checkout-api-1, status: running, tags: { app: checkout, env: prod } }
+  - { provider: fixture, tenant_id: "100000000001", region: eu-west-1,
+      native_type: "Fixture::Compute::Function", native_id: fn-checkout-worker,
+      name: checkout-worker, status: ACTIVE, tags: { app: checkout, env: prod } }
+  - { provider: fixture, tenant_id: "100000000001", region: eu-west-1,
+      native_type: "Fixture::Msg::Queue", native_id: q-checkout-orders,
+      name: checkout-orders, status: ACTIVE, tags: { app: checkout } }
+
+  # ---- security
+  - { provider: fixture, tenant_id: "100000000001", region: eu-west-1,
+      native_type: "Fixture::Ops::Trail", native_id: trail-audit,
+      name: prod-audit-trail, status: ENABLED, tags: { env: prod } }
+
+  # UNMAPPED type AND unmapped status -> Unknown kind, NULL status, both counted
+  - { provider: fixture, tenant_id: "100000000001", region: eu-west-1,
+      native_type: "Fixture::Weird::Thing", native_id: weird-1,
+      name: mystery-appliance, status: humming }
+
+  # ---- us-east-1 (cross-region within one account)
+  - { provider: fixture, tenant_id: "100000000001", region: us-east-1,
+      native_type: "Fixture::Storage::Bucket", native_id: bkt-checkout-logs,
+      name: checkout-logs, status: available, tags: { app: checkout, env: prod } }
+
+  # ---- region: null -> must canonicalize to "global", not "" (id collision guard)
+  - { provider: fixture, tenant_id: "100000000001", region: null,
+      native_type: "Fixture::Identity::Role", native_id: role-checkout,
+      name: checkout-task-role, status: ACTIVE, tags: { app: checkout } }
+  - { provider: fixture, tenant_id: "100000000001", region: null,
+      native_type: "Fixture::Identity::Policy", native_id: pol-checkout-rw,
+      name: checkout-data-rw, status: ACTIVE, tags: { app: checkout } }
+  - { provider: fixture, tenant_id: "100000000001", region: null,
+      native_type: "Fixture::Net::Address", native_id: eip-fx1,
+      name: 203.0.113.10, status: in-use, tags: { app: checkout } }
+
+  # ======================= fixture / 100000000002 (shared platform) ============
+  - { provider: fixture, tenant_id: "100000000002", region: eu-west-1,
+      native_type: "Fixture::Crypto::Key", native_id: key-shared-cmk,
+      name: shared-cmk, status: available, tags: { env: shared } }
+  - { provider: fixture, tenant_id: "100000000002", region: eu-west-1,
+      native_type: "Fixture::Secret::Secret", native_id: sec-db-pw,
+      name: shared-db-password, status: ACTIVE, tags: { env: shared } }
+  - { provider: fixture, tenant_id: "100000000002", region: eu-west-1,
+      native_type: "Fixture::Net::Network", native_id: vpc-fx2,
+      name: shared-vpc, status: available, tags: { env: shared } }
+  - { provider: fixture, tenant_id: "100000000002", region: eu-west-1,
+      native_type: "Fixture::Data::Table", native_id: tbl-customers,
+      name: customers, status: ACTIVE, tags: { app: checkout, env: shared } }
+
+  # ======================= azure / sub-aaaa-bbbb (the "reporting" workload) ====
+  # `arn` carries a real Azure Fully Qualified Resource ID, so node_id comes from
+  # OTel cloud.resource_id rather than the synthetic URN.
+  - { provider: azure, tenant_id: sub-aaaa-bbbb, region: westeurope,
+      native_type: "Microsoft.Compute/virtualMachines", native_id: vm-az1,
+      arn: "/subscriptions/sub-aaaa-bbbb/resourceGroups/rg-report/providers/Microsoft.Compute/virtualMachines/vm-az1",
+      name: report-vm, status: Succeeded, tags: { app: reporting, env: prod } }
+  - { provider: azure, tenant_id: sub-aaaa-bbbb, region: westeurope,
+      native_type: "Microsoft.Compute/disks", native_id: disk-az1,
+      arn: "/subscriptions/sub-aaaa-bbbb/resourceGroups/rg-report/providers/Microsoft.Compute/disks/disk-az1",
+      name: report-disk, status: Succeeded, tags: { app: reporting } }
+  - { provider: azure, tenant_id: sub-aaaa-bbbb, region: westeurope,
+      native_type: "Microsoft.Network/networkSecurityGroups", native_id: nsg-az1,
+      arn: "/subscriptions/sub-aaaa-bbbb/resourceGroups/rg-report/providers/Microsoft.Network/networkSecurityGroups/nsg-az1",
+      name: report-nsg, status: Succeeded, tags: { app: reporting } }
+
+  # ======================= gcp / proj-analytics ================================
+  # `arn` carries a GCP full resource name - same OTel cloud.resource_id slot.
+  - { provider: gcp, tenant_id: proj-analytics, region: us-central1,
+      native_type: "compute.googleapis.com/Instance", native_id: gce-analytics,
+      arn: "//compute.googleapis.com/projects/proj-analytics/zones/us-central1-a/instances/gce-analytics",
+      name: analytics-runner, status: RUNNING, tags: { app: analytics, env: prod } }
+  - { provider: gcp, tenant_id: proj-analytics, region: us-central1,
+      native_type: "compute.googleapis.com/Network", native_id: net-analytics,
+      arn: "//compute.googleapis.com/projects/proj-analytics/global/networks/net-analytics",
+      name: analytics-vpc, status: READY, tags: { app: analytics } }
+  - { provider: gcp, tenant_id: proj-analytics, region: us-central1,
+      native_type: "iam.googleapis.com/ServiceAccount", native_id: sa-analytics,
+      arn: "//iam.googleapis.com/projects/proj-analytics/serviceAccounts/sa-analytics@proj-analytics.iam.gserviceaccount.com",
+      name: analytics-sa, status: ACTIVE, tags: { app: analytics } }
+  - { provider: gcp, tenant_id: proj-analytics, region: us-central1,
+      native_type: "storage.googleapis.com/Bucket", native_id: gcs-analytics,
+      arn: "//storage.googleapis.com/projects/proj-analytics/buckets/gcs-analytics",
+      name: analytics-staging, status: READY, tags: { app: analytics } }
+
+edges:
+  # ======================= ARCHITECTURE layer ==================================
+  - { provider: fixture, native_rel: contains-subnet,
+      from: { provider: fixture, tenant_id: "100000000001", region: eu-west-1, native_type: "Fixture::Net::Network", native_id: vpc-fx1 },
+      to:   { provider: fixture, tenant_id: "100000000001", region: eu-west-1, native_type: "Fixture::Net::Subnet", native_id: sn-fx1a } }
+  - { provider: fixture, native_rel: stack-contains,
+      from: { provider: fixture, tenant_id: "100000000001", region: eu-west-1, native_type: "Fixture::Deploy::Stack", native_id: stack-checkout },
+      to:   { provider: fixture, tenant_id: "100000000001", region: eu-west-1, native_type: "Fixture::Compute::Instance", native_id: i-fx1 } }
+  - { provider: fixture, native_rel: stack-contains,
+      from: { provider: fixture, tenant_id: "100000000001", region: eu-west-1, native_type: "Fixture::Deploy::Stack", native_id: stack-checkout },
+      to:   { provider: fixture, tenant_id: "100000000001", region: eu-west-1, native_type: "Fixture::Compute::Function", native_id: fn-checkout-worker } }
+
+  # ======================= NETWORK layer =======================================
+  - { provider: fixture, native_rel: in-network,
+      from: { provider: fixture, tenant_id: "100000000001", region: eu-west-1, native_type: "Fixture::Compute::Instance", native_id: i-fx1 },
+      to:   { provider: fixture, tenant_id: "100000000001", region: eu-west-1, native_type: "Fixture::Net::Network", native_id: vpc-fx1 } }
+  - { provider: fixture, native_rel: in-subnet,
+      from: { provider: fixture, tenant_id: "100000000001", region: eu-west-1, native_type: "Fixture::Net::Interface", native_id: eni-fx1 },
+      to:   { provider: fixture, tenant_id: "100000000001", region: eu-west-1, native_type: "Fixture::Net::Subnet", native_id: sn-fx1a } }
+  - { provider: fixture, native_rel: attached-to,
+      from: { provider: fixture, tenant_id: "100000000001", region: eu-west-1, native_type: "Fixture::Net::Interface", native_id: eni-fx1 },
+      to:   { provider: fixture, tenant_id: "100000000001", region: eu-west-1, native_type: "Fixture::Compute::Instance", native_id: i-fx1 } }
+  - { provider: fixture, native_rel: routes-to,
+      from: { provider: fixture, tenant_id: "100000000001", region: eu-west-1, native_type: "Fixture::Net::LoadBalancer", native_id: alb-checkout },
+      to:   { provider: fixture, tenant_id: "100000000001", region: eu-west-1, native_type: "Fixture::Compute::Instance", native_id: i-fx1 } }
+  - { provider: fixture, native_rel: resolves-to,
+      from: { provider: fixture, tenant_id: "100000000001", region: eu-west-1, native_type: "Fixture::Net::DnsRecord", native_id: dns-checkout },
+      to:   { provider: fixture, tenant_id: "100000000001", region: eu-west-1, native_type: "Fixture::Net::LoadBalancer", native_id: alb-checkout } }
+  # CROSS-REGION: a global address attached to a regional interface
+  - { provider: fixture, native_rel: attached-to,
+      from: { provider: fixture, tenant_id: "100000000001", region: null, native_type: "Fixture::Net::Address", native_id: eip-fx1 },
+      to:   { provider: fixture, tenant_id: "100000000001", region: eu-west-1, native_type: "Fixture::Net::Interface", native_id: eni-fx1 } }
+  # SYMMETRIC + CROSS-ACCOUNT: the same peering reported independently by both
+  # accounts. Must collapse to exactly ONE edge with lexicographically ordered ends.
+  - { provider: fixture, native_rel: peered-with,
+      from: { provider: fixture, tenant_id: "100000000001", region: eu-west-1, native_type: "Fixture::Net::Network", native_id: vpc-fx1 },
+      to:   { provider: fixture, tenant_id: "100000000002", region: eu-west-1, native_type: "Fixture::Net::Network", native_id: vpc-fx2 } }
+  - { provider: fixture, native_rel: peered-with,
+      from: { provider: fixture, tenant_id: "100000000002", region: eu-west-1, native_type: "Fixture::Net::Network", native_id: vpc-fx2 },
+      to:   { provider: fixture, tenant_id: "100000000001", region: eu-west-1, native_type: "Fixture::Net::Network", native_id: vpc-fx1 } }
+
+  # ======================= APPLICATION layer ===================================
+  # CROSS-REGION read
+  - { provider: fixture, native_rel: reads-from,
+      from: { provider: fixture, tenant_id: "100000000001", region: eu-west-1, native_type: "Fixture::Compute::Instance", native_id: i-fx1 },
+      to:   { provider: fixture, tenant_id: "100000000001", region: us-east-1, native_type: "Fixture::Storage::Bucket", native_id: bkt-checkout-logs } }
+  # CROSS-ACCOUNT read of a shared table
+  - { provider: fixture, native_rel: reads-from,
+      from: { provider: fixture, tenant_id: "100000000001", region: eu-west-1, native_type: "Fixture::Compute::Instance", native_id: i-fx1 },
+      to:   { provider: fixture, tenant_id: "100000000002", region: eu-west-1, native_type: "Fixture::Data::Table", native_id: tbl-customers } }
+  - { provider: fixture, native_rel: writes-to,
+      from: { provider: fixture, tenant_id: "100000000001", region: eu-west-1, native_type: "Fixture::Compute::Function", native_id: fn-checkout-worker },
+      to:   { provider: fixture, tenant_id: "100000000001", region: eu-west-1, native_type: "Fixture::Msg::Queue", native_id: q-checkout-orders } }
+  - { provider: fixture, native_rel: talks-to,
+      from: { provider: fixture, tenant_id: "100000000001", region: eu-west-1, native_type: "Fixture::Compute::Instance", native_id: i-fx1 },
+      to:   { provider: fixture, tenant_id: "100000000001", region: eu-west-1, native_type: "Fixture::Compute::Function", native_id: fn-checkout-worker } }
+
+  # ======================= SECURITY layer ======================================
+  # CROSS-LAYER: Compute is an application citizen, Role is a security one. The
+  # security view must show this edge with the instance as a boundary node.
+  - { provider: fixture, native_rel: assumes,
+      from: { provider: fixture, tenant_id: "100000000001", region: eu-west-1, native_type: "Fixture::Compute::Instance", native_id: i-fx1 },
+      to:   { provider: fixture, tenant_id: "100000000001", region: null, native_type: "Fixture::Identity::Role", native_id: role-checkout } }
+  - { provider: fixture, native_rel: has-policy,
+      from: { provider: fixture, tenant_id: "100000000001", region: null, native_type: "Fixture::Identity::Role", native_id: role-checkout },
+      to:   { provider: fixture, tenant_id: "100000000001", region: null, native_type: "Fixture::Identity::Policy", native_id: pol-checkout-rw } }
+  - { provider: fixture, native_rel: protected-by,
+      from: { provider: fixture, tenant_id: "100000000001", region: eu-west-1, native_type: "Fixture::Compute::Instance", native_id: i-fx1 },
+      to:   { provider: fixture, tenant_id: "100000000001", region: eu-west-1, native_type: "Fixture::Net::Firewall", native_id: sg-checkout } }
+  - { provider: fixture, native_rel: monitors,
+      from: { provider: fixture, tenant_id: "100000000001", region: eu-west-1, native_type: "Fixture::Ops::Trail", native_id: trail-audit },
+      to:   { provider: fixture, tenant_id: "100000000001", region: eu-west-1, native_type: "Fixture::Net::Network", native_id: vpc-fx1 } }
+  # CROSS-ACCOUNT security: prod data encrypted by a key the platform account owns
+  - { provider: fixture, native_rel: encrypted-by,
+      from: { provider: fixture, tenant_id: "100000000001", region: us-east-1, native_type: "Fixture::Storage::Bucket", native_id: bkt-checkout-logs },
+      to:   { provider: fixture, tenant_id: "100000000002", region: eu-west-1, native_type: "Fixture::Crypto::Key", native_id: key-shared-cmk } }
+  # CROSS-ACCOUNT security: a function reading a secret from another account
+  - { provider: fixture, native_rel: uses-secret,
+      from: { provider: fixture, tenant_id: "100000000001", region: eu-west-1, native_type: "Fixture::Compute::Function", native_id: fn-checkout-worker },
+      to:   { provider: fixture, tenant_id: "100000000002", region: eu-west-1, native_type: "Fixture::Secret::Secret", native_id: sec-db-pw } }
+  # DANGLING: depends on a role in an account that was never scanned. The realistic
+  # cross-account case. Becomes an observed_only placeholder; dropping it would
+  # silently truncate the graph at the org boundary.
+  - { provider: fixture, native_rel: assumes,
+      from: { provider: fixture, tenant_id: "100000000001", region: eu-west-1, native_type: "Fixture::Compute::Instance", native_id: i-fx1 },
+      to:   { provider: fixture, tenant_id: "999999999999", region: null, native_type: "Fixture::Identity::Role", native_id: role-ghost-audit } }
+
+  # ======================= UNMAPPED rel -> RELATED_TO, counted, edge kept ======
+  - { provider: fixture, native_rel: does-something-weird,
+      from: { provider: fixture, tenant_id: "100000000001", region: eu-west-1, native_type: "Fixture::Compute::Instance", native_id: i-fx1 },
+      to:   { provider: fixture, tenant_id: "100000000001", region: eu-west-1, native_type: "Fixture::Weird::Thing", native_id: weird-1 } }
+
+  # ======================= azure internal ======================================
+  - { provider: azure, native_rel: attachedTo,
+      from: { provider: azure, tenant_id: sub-aaaa-bbbb, region: westeurope, native_type: "Microsoft.Compute/disks", native_id: disk-az1 },
+      to:   { provider: azure, tenant_id: sub-aaaa-bbbb, region: westeurope, native_type: "Microsoft.Compute/virtualMachines", native_id: vm-az1 } }
+  - { provider: azure, native_rel: securedBy,
+      from: { provider: azure, tenant_id: sub-aaaa-bbbb, region: westeurope, native_type: "Microsoft.Compute/virtualMachines", native_id: vm-az1 },
+      to:   { provider: azure, tenant_id: sub-aaaa-bbbb, region: westeurope, native_type: "Microsoft.Network/networkSecurityGroups", native_id: nsg-az1 } }
+
+  # ======================= gcp internal ========================================
+  - { provider: gcp, native_rel: INSTANCE_TO_NETWORK,
+      from: { provider: gcp, tenant_id: proj-analytics, region: us-central1, native_type: "compute.googleapis.com/Instance", native_id: gce-analytics },
+      to:   { provider: gcp, tenant_id: proj-analytics, region: us-central1, native_type: "compute.googleapis.com/Network", native_id: net-analytics } }
+  - { provider: gcp, native_rel: INSTANCE_TO_SERVICEACCOUNT,
+      from: { provider: gcp, tenant_id: proj-analytics, region: us-central1, native_type: "compute.googleapis.com/Instance", native_id: gce-analytics },
+      to:   { provider: gcp, tenant_id: proj-analytics, region: us-central1, native_type: "iam.googleapis.com/ServiceAccount", native_id: sa-analytics } }
+  - { provider: gcp, native_rel: INSTANCE_TO_BUCKET,
+      from: { provider: gcp, tenant_id: proj-analytics, region: us-central1, native_type: "compute.googleapis.com/Instance", native_id: gce-analytics },
+      to:   { provider: gcp, tenant_id: proj-analytics, region: us-central1, native_type: "storage.googleapis.com/Bucket", native_id: gcs-analytics } }
+
+  # ======================= CROSS-CLOUD =========================================
+  # Two different clouds reading one bucket in a third account. If these show up as
+  # edges, one canonical model is genuinely spanning three providers.
+  - { provider: azure, native_rel: readsFrom,
+      from: { provider: azure, tenant_id: sub-aaaa-bbbb, region: westeurope, native_type: "Microsoft.Compute/virtualMachines", native_id: vm-az1 },
+      to:   { provider: fixture, tenant_id: "100000000001", region: us-east-1, native_type: "Fixture::Storage::Bucket", native_id: bkt-checkout-logs } }
+  - { provider: gcp, native_rel: INSTANCE_TO_BUCKET,
+      from: { provider: gcp, tenant_id: proj-analytics, region: us-central1, native_type: "compute.googleapis.com/Instance", native_id: gce-analytics },
+      to:   { provider: fixture, tenant_id: "100000000001", region: us-east-1, native_type: "Fixture::Storage::Bucket", native_id: bkt-checkout-logs } }

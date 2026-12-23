@@ -1,0 +1,115 @@
+# Which of the four layers a kind / relationship belongs to.
+#
+#   architecture  how the estate is COMPOSED       (accounts, stacks, VPCs, clusters)
+#   network       what can REACH what              (subnets, ENIs, LBs, peerings, DNS)
+#   application   how the WORKLOAD works           (compute, data, queues, APIs, flows)
+#   security      who can DO what, what GUARDS it  (roles, policies, keys, audit)
+#
+# Multi-membership is normal and deliberate. A security group is a network object AND
+# a control, so it appears in both views instead of being forced into one.
+#
+# HOW A LAYER VIEW IS ASSEMBLED (topo view <layer>):
+#   edges  -> every edge whose `rel` lists the layer here
+#   nodes  -> every node whose `kind` lists the layer here,
+#             PLUS both endpoints of those edges
+# Endpoints pulled in from another layer are flagged `boundary`. That rule is what
+# keeps `INVOKES` (application) and `ASSUMES` (security) both visible: a Compute node
+# is not a security citizen, but the role it assumes drags it into the security view
+# as a boundary node. Intersecting layers instead would make such edges invisible in
+# every view, which is the obvious-looking design and the wrong one.
+
+# --------------------------------------------------------------------------- kinds
+kinds:
+  # every resource is somewhere in the composition, so Resource seeds architecture
+  # and `ancestry` walks up to it for any kind not named explicitly below.
+  Resource:            [architecture]
+  Unknown:             [architecture]
+
+  # --- structural / organizational
+  Tenant:              [architecture]
+  Workload:            [architecture, application]
+  Deployment:          [architecture]
+
+  # --- compute
+  Compute:             [architecture, application]
+  ComputeInstance:     [architecture, application]
+  ServerlessFunction:  [application]
+  ContainerCluster:    [architecture, application]
+  ContainerService:    [application]
+
+  # --- storage / data
+  Storage:             [application]
+  ObjectStorage:       [application]
+  BlockStorage:        [application]
+  FileStorage:         [application]
+  Database:            [application]
+
+  # --- messaging
+  Messaging:           [application]
+  Queue:               [application]
+  Topic:               [application]
+  Stream:              [application]
+
+  # --- network
+  Network:             [architecture, network]
+  Subnet:              [architecture, network]
+  NetworkInterface:    [network]
+  NetworkPeering:      [network]
+  IpAddress:           [network]
+  DnsRecord:           [network]
+  DnsZone:             [network]
+  LoadBalancer:        [network, application]
+  ApiEndpoint:         [network, application]
+  # a firewall is where the network view and the security view genuinely overlap
+  Firewall:            [network, security]
+
+  # --- identity & secrets
+  PermissionRole:      [security]
+  PermissionPolicy:    [security]
+  UserAccount:         [security]
+  Secret:              [security]
+  EncryptionKey:       [security]
+  Certificate:         [security, network]
+
+  # --- operational
+  Alarm:               [application, security]
+  EventRule:           [application]
+  Pipeline:            [application]
+  AuditLog:            [security]
+  ContainerImage:      [application]
+  Analytics:           [application]
+
+# --------------------------------------------------------------------------- rels
+rels:
+  # composition
+  CONTAINS:      [architecture, network]
+  PART_OF:       [architecture, application]
+  MEMBER_OF:     [architecture, application]
+  # reachability
+  ROUTES_TO:     [network]
+  PEERED_WITH:   [network]
+  RESOLVES_TO:   [network]
+  ATTACHED_TO:   [network, application]
+  # application flow
+  INVOKES:       [application]
+  READS_FROM:    [application]
+  WRITES_TO:     [application]
+  # control
+  ASSUMES:       [security]
+  HAS_POLICY:    [security]
+  PROTECTED_BY:  [security, network]
+  ENCRYPTED_BY:  [security]
+  USES_SECRET:   [security]
+  MONITORS:      [security]
+  # An unmapped native relationship lands here. It goes in `architecture` only:
+  # a dependency we cannot classify is real (so it must stay visible) but claiming
+  # it is a network path or an access grant would be an invention.
+  RELATED_TO:    [architecture]
+
+# --------------------------------------------------------------------------- facets
+# A facet can ADD a layer to a node beyond what its kind gives it. An
+# internet-exposed anything is a security concern regardless of what it is.
+facets:
+  internet_exposed: [security, network]
+  public:           [security]
+  unencrypted:      [security]

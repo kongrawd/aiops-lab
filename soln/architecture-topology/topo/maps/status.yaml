@@ -1,0 +1,115 @@
+# native status -> canonical status, keyed by abstract kind then raw value.
+#
+# Providers disagree loudly about the same idea: RUNNING vs running vs READY vs
+# Succeeded vs available. Normalizing lets one query filter across clouds. The raw
+# value is ALWAYS preserved on the node as native_status - normalization adds a
+# view, it never destroys the original.
+#
+# Lookup order: kind -> its ancestry -> "*". Unmapped values leave status NULL and
+# are counted in coverage.unmapped_status, never guessed at.
+#
+# Canonical vocabulary (closed set):
+#   RUNNING | STOPPED | PENDING | TERMINATED | AVAILABLE | FAILED | UNKNOWN
+
+Compute:
+  running: RUNNING
+  RUNNING: RUNNING
+  Running: RUNNING
+  poweredOn: RUNNING
+  Succeeded: RUNNING
+  ACTIVE: RUNNING
+  Active: RUNNING
+  stopped: STOPPED
+  STOPPED: STOPPED
+  Stopped: STOPPED
+  deallocated: STOPPED
+  SUSPENDED: STOPPED
+  pending: PENDING
+  PROVISIONING: PENDING
+  STAGING: PENDING
+  Creating: PENDING
+  stopping: PENDING
+  shutting-down: PENDING
+  terminated: TERMINATED
+  TERMINATED: TERMINATED
+  Deleted: TERMINATED
+  Failed: FAILED
+  FAILED: FAILED
+
+Storage:
+  available: AVAILABLE
+  AVAILABLE: AVAILABLE
+  READY: AVAILABLE
+  Succeeded: AVAILABLE
+  in-use: RUNNING
+  creating: PENDING
+  deleting: PENDING
+  error: FAILED
+
+Database:
+  available: AVAILABLE
+  AVAILABLE: AVAILABLE
+  ACTIVE: AVAILABLE
+  Online: AVAILABLE
+  RUNNABLE: AVAILABLE
+  backing-up: RUNNING
+  modifying: PENDING
+  creating: PENDING
+  CREATING: PENDING
+  stopped: STOPPED
+  failed: FAILED
+  FAILED: FAILED
+
+Network:
+  available: AVAILABLE
+  AVAILABLE: AVAILABLE
+  Succeeded: AVAILABLE
+  READY: AVAILABLE
+  active: AVAILABLE
+  pending-acceptance: PENDING
+  pending: PENDING
+  deleting: PENDING
+  failed: FAILED
+
+# `in-use` on an attachment point means the thing is doing its job, so RUNNING rather
+# than AVAILABLE - AVAILABLE on an ENI or an address means the opposite (unattached,
+# waiting to be used), and collapsing the two would hide an orphaned elastic IP.
+NetworkInterface:
+  in-use: RUNNING
+  available: AVAILABLE
+  attaching: PENDING
+  detaching: PENDING
+
+IpAddress:
+  in-use: RUNNING
+  available: AVAILABLE
+
+LoadBalancer:
+  active: RUNNING
+  active_impaired: FAILED
+  provisioning: PENDING
+  failed: FAILED
+  available: AVAILABLE
+
+# Applies to any kind with no more specific entry.
+"*":
+  ACTIVE: RUNNING
+  ENABLED: RUNNING
+  Enabled: RUNNING
+  available: AVAILABLE
+  AVAILABLE: AVAILABLE
+  Succeeded: AVAILABLE
+  DISABLED: STOPPED
+  INACTIVE: STOPPED
+  PENDING: PENDING
+  FAILED: FAILED
+  # AWS Config `configurationItemStatus`. These describe the health of the
+  # CONFIGURATION RECORD, not the resource - "OK" and "ResourceDiscovered" both mean
+  # Config successfully captured a live resource, so both map to AVAILABLE. Observed
+  # as the only two values across ~1,200 real configuration items.
+  OK: AVAILABLE
+  ResourceDiscovered: AVAILABLE
+  ResourceNotRecorded: UNKNOWN
+  ResourceDeleted: TERMINATED
+  ResourceDeletedNotRecorded: TERMINATED
+  ResourceNotDiscovered: UNKNOWN

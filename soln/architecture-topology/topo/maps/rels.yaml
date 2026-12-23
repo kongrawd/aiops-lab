@@ -1,0 +1,200 @@
+# native relationship name -> canonical rel
+#
+#   rel      : canonical relationship from the taxonomy vocabulary
+#   flip     : true when the provider states the relationship in the opposite
+#              direction to our canonical one (e.g. AWS Config says an INSTANCE
+#              "contains" a Volume, we model BlockStorage -ATTACHED_TO-> Compute)
+#   inferred : true when the provider gave no real direction and we imposed one.
+#              Surfaced on the edge as direction_inferred so consumers can discount it.
+#
+# AWS keys are AWS Config `relationshipName` values, which are prose. GCP keys are
+# Cloud Asset Inventory relationship types ({SourceType}_{ACTION}_{DestType}).
+# Unmapped names become RELATED_TO and are counted in coverage.json.
+
+# AWS keys are AWS Config `relationshipName` values as normalized by
+# aws_config.relationship_name() - trimmed, and generic verbs qualified with their
+# target type so `"Contains "` + resourceType=AWS::EC2::Subnet reads as
+# "Contains Subnet". Every entry below was taken from OBSERVED Config output, not
+# guessed: an earlier hand-written version of this block barely matched reality.
+#
+# `flip: true` means Config states the relationship opposite to our canonical
+# direction. Config is written from the reporting resource's point of view, so
+# containment shows up both ways round depending on which end reported it - both are
+# normalized to parent -CONTAINS-> child here.
+aws:
+  # --- containment (VPC / subnet / route table hierarchy) -----------------
+  # Both spellings are required. Config is internally inconsistent about this one:
+  # its literal relationship names say "Vpc", while the resource TYPE is
+  # AWS::EC2::VPC, so a generic name normalized against the type yields "VPC".
+  # Listing both is the honest fix; silently case-folding would hide the next
+  # inconsistency instead of surfacing it in `topo coverage`.
+  "Contains Vpc":                        { rel: CONTAINS }
+  "Contains VPC":                        { rel: CONTAINS }
+  "Is contained in Vpc":                 { rel: CONTAINS, flip: true }
+  "Is contained in VPC":                 { rel: CONTAINS, flip: true }
+  "Is associated with Vpc":              { rel: CONTAINS, flip: true }
+  "Is associated with VPC":              { rel: CONTAINS, flip: true }
+  "Is attached to Vpc":                  { rel: CONTAINS, flip: true }
+  "Is attached to VPC":                  { rel: CONTAINS, flip: true }
+  "Contains Subnet":                     { rel: CONTAINS }
+  "Is contained in Subnet":              { rel: CONTAINS, flip: true }
+  "Is associated with Subnet":           { rel: CONTAINS, flip: true }
+  "Is attached to Subnet":               { rel: CONTAINS, flip: true }
+  "Contains RouteTable":                 { rel: CONTAINS }
+  "Is contained in RouteTable":          { rel: CONTAINS, flip: true }
+  "Is associated with RouteTable":       { rel: ROUTES_TO, flip: true }
+  "Contains SubnetRouteTableAssociation": { rel: ROUTES_TO }
+  # --- network attachment -------------------------------------------------
+  "Contains NetworkInterface":           { rel: CONTAINS }
+  "Is associated with NetworkInterface":  { rel: PROTECTED_BY, flip: true }
+  "Is attached to NetworkInterface":     { rel: ATTACHED_TO, flip: true }
+  "Is attached to ElasticIp":            { rel: ATTACHED_TO, flip: true }
+  "Is attached to InternetGateway":      { rel: ROUTES_TO }
+  "Is attached to EgressOnlyInternetGateway": { rel: ROUTES_TO }
+  "Contains VPCEndpoint":                { rel: ROUTES_TO }
+  # --- firewalling --------------------------------------------------------
+  "Is associated with SecurityGroup":    { rel: PROTECTED_BY }
+  "Contains SecurityGroup":              { rel: CONTAINS }
+  "Is attached to SecurityGroup":        { rel: PROTECTED_BY }
+  "Is attached to NetworkAcl":           { rel: PROTECTED_BY }
+  "Contains NetworkAcl":                 { rel: CONTAINS }
+  "Is associated with WebACL":           { rel: PROTECTED_BY }
+  "Is associated with ManagedRuleSet":   { rel: PROTECTED_BY }
+  # --- identity -----------------------------------------------------------
+  # Reported only by AWS::IAM::Policy: converges with the Role-side name below.
+  "Is attached to Role":                 { rel: HAS_POLICY, flip: true }
+  "Is associated with Role":             { rel: ASSUMES }
+  "Contains Role":                       { rel: HAS_POLICY, flip: true }
+  "Is attached to CustomerManagedPolicy": { rel: HAS_POLICY }
+  "Is attached to AWSManagedPolicy":     { rel: HAS_POLICY }
+  "Contains Policy":                     { rel: HAS_POLICY }
+  "Is attached to Policy":               { rel: HAS_POLICY }
+  "Is attached to User":                 { rel: HAS_POLICY, flip: true }
+  # --- storage / data -----------------------------------------------------
+  "Is attached to Volume":               { rel: ATTACHED_TO, flip: true }
+  "Contains Volume":                     { rel: ATTACHED_TO, flip: true }
+  "Is attached to Instance":             { rel: ATTACHED_TO }
+  "Contains Instance":                   { rel: MEMBER_OF, flip: true }
+  "Is associated with Key":              { rel: ENCRYPTED_BY }
+  "Contains Key":                        { rel: ENCRYPTED_BY }
+  "Is attached to Bucket":               { rel: READS_FROM, flip: true }
+  "Contains Bucket":                     { rel: READS_FROM }
+  "Contains Table":                      { rel: READS_FROM }
+  "Contains Queue":                      { rel: WRITES_TO }
+  "Contains Topic":                      { rel: WRITES_TO }
+  "Contains Stream":                     { rel: WRITES_TO }
+  "Is associated with Secret":           { rel: USES_SECRET }
+  "Contains Secret":                     { rel: USES_SECRET }
+  # --- load balancing / compute grouping ----------------------------------
+  "Is associated with LoadBalancer":     { rel: ROUTES_TO, flip: true }
+  "Contains LoadBalancer":               { rel: ROUTES_TO }
+  "Is associated with TargetGroup":      { rel: MEMBER_OF }
+  "Contains Listener":                   { rel: ROUTES_TO }
+  "Is associated with Cluster":          { rel: MEMBER_OF }
+  "Contains Function":                   { rel: INVOKES }
+  "Contains StateMachine":               { rel: INVOKES }
+  "Contains RestApi":                    { rel: INVOKES }
+  "Contains Api":                        { rel: INVOKES }
+  "Is contained in Api":                 { rel: INVOKES, flip: true }
+  "Is contained in RestApi":             { rel: INVOKES, flip: true }
+  "Contains Method":                     { rel: CONTAINS }
+  "Contains Stage":                      { rel: CONTAINS }
+  "Contains Integration":                { rel: ROUTES_TO }
+  # --- peering ------------------------------------------------------------
+  "Is peered with Vpc":                  { rel: PEERED_WITH }
+  "Contains TransitGatewayAttachment":   { rel: PEERED_WITH }
+  # --- database subnet/parameter groups -----------------------------------
+  "Is associated with DBSubnetGroup":    { rel: CONTAINS, flip: true }
+  "Is associated with ClusterSubnetGroup": { rel: CONTAINS, flip: true }
+  "Is associated with ClusterParameterGroup": { rel: RELATED_TO }
+  # --- observability ------------------------------------------------------
+  "Contains Alarm":                      { rel: MONITORS, flip: true }
+  "Contains Trail":                      { rel: MONITORS, flip: true }
+  "Contains FlowLog":                    { rel: MONITORS, flip: true }
+  "Contains Rule":                       { rel: INVOKES }
+  "Contains EventBus":                   { rel: WRITES_TO }
+  # --- deployment / catalog -----------------------------------------------
+  # A container's generic "Contains" is MEMBERSHIP regardless of member type, so one
+  # entry replaces the 39 target-qualified keys a real estate produced. Previously
+  # these were folded into semantic rels, giving "Stack INVOKES Function" for what is
+  # really "Function is part of Stack" - wrong, and it hid the best workload signal.
+  "Stack Contains":                      { rel: CONTAINS }
+  "Stack Is contained in":               { rel: CONTAINS, flip: true }
+  "Portfolio Contains":                  { rel: CONTAINS }
+  "BackupPlan Contains":                 { rel: CONTAINS }
+  "Contains Stack":                      { rel: CONTAINS }
+  "Is contained in Stack":               { rel: CONTAINS, flip: true }
+  "Contains Repository":                 { rel: READS_FROM }
+  "Contains Project":                    { rel: INVOKES }
+  "Contains Pipeline":                   { rel: INVOKES }
+  "Contains Document":                   { rel: RELATED_TO }
+  "Contains PatchBaseline":              { rel: RELATED_TO }
+  "Contains UserPool":                   { rel: RELATED_TO }
+  "Contains UserPoolClient":             { rel: RELATED_TO }
+  "Contains UserPoolDomain":             { rel: RELATED_TO }
+  "Contains UserPoolResourceServer":     { rel: RELATED_TO }
+  "Contains WorkGroup":                  { rel: READS_FROM }
+  "Contains Database":                   { rel: READS_FROM }
+  "Contains Gateway":                    { rel: INVOKES }
+  "Contains GatewayTarget":              { rel: INVOKES }
+  "Contains ScheduleGroup":              { rel: INVOKES }
+  "Contains Alias":                      { rel: RELATED_TO }
+  "Contains AggregationAuthorization":   { rel: RELATED_TO }
+  "Contains ConfigurationRecorder":      { rel: RELATED_TO }
+  "Contains ResourceDataSync":           { rel: RELATED_TO }
+  # --- edges DERIVED from configuration attributes (see CONFIG_ATTR_EDGES) --
+  # Distinct keys from Config's prose names: different evidence, tuned separately.
+  "attr:vpcId":                          { rel: CONTAINS, flip: true }
+  "attr:subnetId":                       { rel: CONTAINS, flip: true }
+  "attr:securityGroup":                  { rel: PROTECTED_BY }
+  "attr:role":                           { rel: ASSUMES }
+  "attr:kmsKey":                         { rel: ENCRYPTED_BY }
+  "attr:loadBalancer":                   { rel: ROUTES_TO, flip: true }
+  # --- generic verbs (target type carried no useful specificity) ----------
+  "Resolves to":                         { rel: RESOLVES_TO }
+  "Invokes":                             { rel: INVOKES }
+  "Reads from":                          { rel: READS_FROM }
+  "Writes to":                           { rel: WRITES_TO }
+
+azure:
+  "contains":            { rel: CONTAINS }
+  "attachedTo":          { rel: ATTACHED_TO }
+  "securedBy":           { rel: PROTECTED_BY }
+  "usesIdentity":        { rel: ASSUMES }
+  "encryptedBy":         { rel: ENCRYPTED_BY }
+  "peeredWith":          { rel: PEERED_WITH }
+  "readsFrom":           { rel: READS_FROM }
+  "writesTo":            { rel: WRITES_TO }
+
+gcp:
+  DISK_TO_INSTANCE:            { rel: ATTACHED_TO }
+  INSTANCE_TO_INSTANCEGROUP:   { rel: MEMBER_OF }
+  INSTANCE_TO_NETWORK:         { rel: CONTAINS, flip: true }
+  DISK_TO_NETWORK:             { rel: CONTAINS, flip: true }
+  INSTANCE_TO_SERVICEACCOUNT:  { rel: ASSUMES }
+  INSTANCE_TO_BUCKET:          { rel: READS_FROM }
+  BUCKET_TO_CRYPTOKEY:         { rel: ENCRYPTED_BY }
+  NETWORK_TO_NETWORK:          { rel: PEERED_WITH }
+
+fixture:
+  # architecture
+  contains-subnet: { rel: CONTAINS }
+  stack-contains:  { rel: CONTAINS }
+  # network
+  in-network:      { rel: CONTAINS, flip: true }
+  in-subnet:       { rel: CONTAINS, flip: true }
+  attached-to:     { rel: ATTACHED_TO }
+  routes-to:       { rel: ROUTES_TO }
+  resolves-to:     { rel: RESOLVES_TO }
+  peered-with:     { rel: PEERED_WITH }
+  # application
+  reads-from:      { rel: READS_FROM }
+  writes-to:       { rel: WRITES_TO }
+  talks-to:        { rel: INVOKES, inferred: true }
+  # security
+  assumes:         { rel: ASSUMES }
+  has-policy:      { rel: HAS_POLICY }
+  protected-by:    { rel: PROTECTED_BY }
+  encrypted-by:    { rel: ENCRYPTED_BY }
+  uses-secret:     { rel: USES_SECRET }
+  monitors:        { rel: MONITORS }

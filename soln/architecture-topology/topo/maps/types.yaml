@@ -1,0 +1,213 @@
+# native_type -> abstract kind (+ optional static facets)
+#
+# This file IS the abstraction. Adding a cloud means adding a block here, not
+# editing Python. Anything absent becomes kind=Unknown and is counted in
+# coverage.json rather than dropped, so blind spots are loud.
+#
+# Keys are the provider's own type identifier, verbatim:
+#   AWS    AWS::EC2::Instance                    (CloudFormation registry type name)
+#   Azure  Microsoft.Compute/virtualMachines     (ARM type)
+#   GCP    compute.googleapis.com/Instance       (Cloud Asset Inventory asset type)
+
+aws:
+  # --- structural
+  AWS::Organizations::Account:      { kind: Tenant }
+  # --- compute
+  AWS::EC2::Instance:               { kind: ComputeInstance }
+  AWS::Lambda::Function:            { kind: ServerlessFunction }
+  AWS::ECS::Cluster:                { kind: ContainerCluster }
+  AWS::EKS::Cluster:                { kind: ContainerCluster }
+  AWS::ECS::Service:                { kind: ContainerService }
+  AWS::AutoScaling::AutoScalingGroup: { kind: Compute }
+  # --- storage
+  AWS::S3::Bucket:                  { kind: ObjectStorage }
+  AWS::EC2::Volume:                 { kind: BlockStorage }
+  AWS::EFS::FileSystem:             { kind: FileStorage }
+  # --- data
+  AWS::RDS::DBInstance:             { kind: Database }
+  AWS::RDS::DBCluster:              { kind: Database }
+  AWS::DynamoDB::Table:             { kind: Database }
+  AWS::ElastiCache::CacheCluster:   { kind: Database }
+  AWS::Redshift::Cluster:           { kind: Database }
+  # --- messaging
+  AWS::SQS::Queue:                  { kind: Queue }
+  AWS::SNS::Topic:                  { kind: Topic }
+  AWS::Kinesis::Stream:             { kind: Stream }
+  AWS::MSK::Cluster:                { kind: Stream }
+  # --- network
+  AWS::EC2::VPC:                    { kind: Network }
+  AWS::EC2::Subnet:                 { kind: Subnet }
+  AWS::EC2::SecurityGroup:          { kind: Firewall }
+  AWS::EC2::RouteTable:             { kind: Network }
+  AWS::EC2::NatGateway:             { kind: Network }
+  AWS::EC2::InternetGateway:        { kind: Network, facets: [internet_exposed] }
+  AWS::EC2::TransitGateway:         { kind: Network }
+  AWS::EC2::VPCPeeringConnection:   { kind: NetworkPeering }
+  AWS::ElasticLoadBalancingV2::LoadBalancer: { kind: LoadBalancer }
+  AWS::ElasticLoadBalancing::LoadBalancer:   { kind: LoadBalancer }
+  AWS::ElasticLoadBalancingV2::TargetGroup:  { kind: LoadBalancer }
+  AWS::ApiGateway::RestApi:         { kind: ApiEndpoint }
+  AWS::ApiGatewayV2::Api:           { kind: ApiEndpoint }
+  AWS::CloudFront::Distribution:    { kind: ApiEndpoint, facets: [internet_exposed] }
+  AWS::Route53::RecordSet:          { kind: DnsRecord }
+  AWS::EC2::NetworkInterface:       { kind: NetworkInterface }
+  AWS::EC2::NetworkAcl:             { kind: Firewall }
+  AWS::EC2::EIP:                    { kind: IpAddress, facets: [internet_exposed] }
+  AWS::EC2::VPCEndpoint:            { kind: Network }
+  AWS::EC2::EgressOnlyInternetGateway: { kind: Network }
+  AWS::EC2::SubnetRouteTableAssociation: { kind: Network }
+  AWS::EC2::DHCPOptions:            { kind: Network }
+  AWS::EC2::TransitGatewayAttachment: { kind: NetworkPeering }
+  AWS::EC2::TransitGatewayRouteTable: { kind: Network }
+  AWS::EC2::ClientVpnEndpoint:      { kind: Network }
+  AWS::ElasticLoadBalancingV2::Listener: { kind: LoadBalancer }
+  AWS::WAFv2::WebACL:               { kind: Firewall }
+  AWS::WAFv2::RegexPatternSet:      { kind: Firewall }
+  AWS::NetworkFirewall::FirewallPolicy: { kind: Firewall }
+  AWS::ApiGateway::Method:          { kind: ApiEndpoint }
+  AWS::ApiGateway::Stage:           { kind: ApiEndpoint }
+  AWS::ApiGatewayV2::Stage:         { kind: ApiEndpoint }
+  # The backend wiring of a route: it is the hop from the API to what serves it.
+  AWS::ApiGatewayV2::Integration:   { kind: ApiEndpoint }
+  # A name that resolves to an API. Deliberately NOT tagged internet_exposed: whether
+  # it is public depends on the endpoint configuration (REGIONAL/EDGE vs a private API),
+  # and Config's payload is the place to check that rather than a blanket assumption.
+  AWS::ApiGateway::DomainName:      { kind: DnsRecord }
+  AWS::Route53Resolver::ResolverRule: { kind: DnsRecord }
+  AWS::Route53Resolver::ResolverRuleAssociation: { kind: DnsRecord }
+  AWS::ServiceDiscovery::HttpNamespace: { kind: DnsZone }
+  # --- identity & secrets
+  AWS::IAM::Role:                   { kind: PermissionRole }
+  AWS::IAM::Policy:                 { kind: PermissionPolicy }
+  AWS::IAM::User:                   { kind: UserAccount }
+  AWS::IoT::Policy:                 { kind: PermissionPolicy }
+  AWS::Cognito::UserPool:           { kind: UserAccount }
+  AWS::Cognito::UserPoolClient:     { kind: UserAccount }
+  AWS::Cognito::IdentityPool:       { kind: UserAccount }
+  AWS::BedrockAgentCore::WorkloadIdentity: { kind: PermissionRole }
+  AWS::SecretsManager::Secret:      { kind: Secret }
+  AWS::SSM::Parameter:              { kind: Secret }
+  AWS::KMS::Key:                    { kind: EncryptionKey }
+  AWS::KMS::Alias:                  { kind: EncryptionKey }
+  AWS::ACM::Certificate:            { kind: Certificate }
+  # --- operational
+  AWS::CloudWatch::Alarm:           { kind: Alarm }
+  AWS::Events::Rule:                { kind: EventRule }
+  AWS::Events::EventBus:            { kind: Topic }
+  AWS::Events::Connection:          { kind: EventRule }
+  AWS::Scheduler::ScheduleGroup:    { kind: EventRule }
+  AWS::CloudTrail::Trail:           { kind: AuditLog }
+  AWS::EC2::FlowLog:                { kind: AuditLog }
+  AWS::CloudFormation::Stack:       { kind: Deployment }
+  AWS::CloudFormation::StackSet:    { kind: Deployment }
+  AWS::CodePipeline::Pipeline:      { kind: Pipeline }
+  AWS::CodeBuild::Project:          { kind: Pipeline }
+  AWS::Glue::Job:                   { kind: Pipeline }
+  AWS::StepFunctions::StateMachine: { kind: Pipeline }
+  AWS::ECR::Repository:             { kind: ContainerImage }
+  AWS::ECS::TaskDefinition:         { kind: ContainerService }
+  AWS::Athena::WorkGroup:           { kind: Analytics }
+  AWS::Glue::Database:              { kind: Analytics }
+  AWS::Cassandra::Keyspace:         { kind: Database }
+  AWS::Redshift::ClusterSubnetGroup: { kind: Network }
+  AWS::Redshift::ClusterParameterGroup: { kind: Database }
+  AWS::RDS::DBSubnetGroup:          { kind: Network }
+  AWS::Backup::BackupVault:         { kind: Storage }
+  AWS::Backup::BackupPlan:          { kind: Deployment }
+  AWS::Backup::BackupSelection:     { kind: Deployment }
+  AWS::CodeDeploy::Application:     { kind: Pipeline }
+  AWS::CodeDeploy::DeploymentConfig: { kind: Deployment }
+  AWS::CodeBuild::ReportGroup:      { kind: Pipeline }
+  AWS::AppConfig::DeploymentStrategy: { kind: Deployment }
+  AWS::AppConfig::Extension:        { kind: Deployment }
+  AWS::SSM::Document:               { kind: Deployment }
+  AWS::SSM::PatchBaseline:          { kind: Deployment }
+  AWS::RDS::OptionGroup:            { kind: Database }
+  AWS::Redshift::ClusterSnapshot:   { kind: Storage }
+  AWS::ECS::CapacityProvider:       { kind: Compute }
+  AWS::Cloud9::EnvironmentEC2:      { kind: ComputeInstance }
+  AWS::EventSchemas::Schema:        { kind: EventRule }
+  AWS::EventSchemas::Registry:      { kind: EventRule }
+  AWS::EventSchemas::Discoverer:    { kind: EventRule }
+  AWS::ECR::PullThroughCacheRule:   { kind: ContainerImage }
+  AWS::GuardDuty::Detector:         { kind: AuditLog }
+  AWS::InspectorV2::Activation:     { kind: AuditLog }
+  AWS::Config::ConfigurationRecorder: { kind: AuditLog }
+  AWS::EC2::NetworkInsightsAccessScope: { kind: AuditLog }
+  AWS::EC2::VPCBlockPublicAccessOptions: { kind: Firewall }
+  AWS::S3::AccountPublicAccessBlock: { kind: Firewall }
+  AWS::MediaPackage::PackagingGroup: { kind: Analytics }
+  AWS::ResourceExplorer2::Index:    { kind: Analytics }
+  AWS::ServiceCatalog::Portfolio:   { kind: Deployment }
+  AWS::SES::ReceiptRuleSet:         { kind: EventRule }
+  AWS::SES::ConfigurationSet:       { kind: EventRule }
+  AWS::RUM::AppMonitor:             { kind: Alarm }
+  AWS::BedrockAgentCore::Gateway:   { kind: ApiEndpoint }
+  AWS::BedrockAgentCore::GatewayTarget: { kind: ApiEndpoint }
+  AWS::BedrockAgentCore::RuntimeEndpoint: { kind: ApiEndpoint }
+  # An agent's persisted conversation/context store: a data store, not an endpoint.
+  AWS::BedrockAgentCore::Memory:    { kind: Database }
+
+azure:
+  Microsoft.Resources/subscriptions:        { kind: Tenant }
+  Microsoft.Compute/virtualMachines:        { kind: ComputeInstance }
+  Microsoft.Web/sites/functions:            { kind: ServerlessFunction }
+  Microsoft.ContainerService/managedClusters: { kind: ContainerCluster }
+  Microsoft.Storage/storageAccounts:        { kind: ObjectStorage }
+  Microsoft.Compute/disks:                  { kind: BlockStorage }
+  Microsoft.Sql/servers/databases:          { kind: Database }
+  Microsoft.DocumentDB/databaseAccounts:    { kind: Database }
+  Microsoft.ServiceBus/namespaces/queues:   { kind: Queue }
+  Microsoft.Network/virtualNetworks:        { kind: Network }
+  Microsoft.Network/virtualNetworks/subnets: { kind: Subnet }
+  Microsoft.Network/networkSecurityGroups:  { kind: Firewall }
+  Microsoft.Network/loadBalancers:          { kind: LoadBalancer }
+  Microsoft.ManagedIdentity/userAssignedIdentities: { kind: PermissionRole }
+  Microsoft.KeyVault/vaults/secrets:        { kind: Secret }
+  Microsoft.KeyVault/vaults/keys:           { kind: EncryptionKey }
+
+gcp:
+  cloudresourcemanager.googleapis.com/Project: { kind: Tenant }
+  compute.googleapis.com/Instance:          { kind: ComputeInstance }
+  cloudfunctions.googleapis.com/Function:   { kind: ServerlessFunction }
+  container.googleapis.com/Cluster:         { kind: ContainerCluster }
+  storage.googleapis.com/Bucket:            { kind: ObjectStorage }
+  compute.googleapis.com/Disk:              { kind: BlockStorage }
+  sqladmin.googleapis.com/Instance:         { kind: Database }
+  bigquery.googleapis.com/Dataset:          { kind: Database }
+  pubsub.googleapis.com/Topic:              { kind: Topic }
+  pubsub.googleapis.com/Subscription:       { kind: Queue }
+  compute.googleapis.com/Network:           { kind: Network }
+  compute.googleapis.com/Subnetwork:        { kind: Subnet }
+  compute.googleapis.com/Firewall:          { kind: Firewall }
+  compute.googleapis.com/BackendService:    { kind: LoadBalancer }
+  iam.googleapis.com/ServiceAccount:        { kind: PermissionRole }
+  secretmanager.googleapis.com/Secret:      { kind: Secret }
+  cloudkms.googleapis.com/CryptoKey:        { kind: EncryptionKey }
+
+# Synthetic provider used by the fixture adapter. Its presence here is the proof
+# that a second cloud needs no code change: only this block and rels.yaml. The type
+# set deliberately spans all four layers so the fixture estate exercises every view.
+fixture:
+  # architecture
+  Fixture::Deploy::Stack:      { kind: Deployment }
+  # compute / application
+  Fixture::Compute::Instance:  { kind: ComputeInstance }
+  Fixture::Compute::Function:  { kind: ServerlessFunction }
+  Fixture::Storage::Bucket:    { kind: ObjectStorage }
+  Fixture::Data::Table:        { kind: Database }
+  Fixture::Msg::Queue:         { kind: Queue }
+  # network
+  Fixture::Net::Network:       { kind: Network }
+  Fixture::Net::Subnet:        { kind: Subnet }
+  Fixture::Net::Interface:     { kind: NetworkInterface }
+  Fixture::Net::LoadBalancer:  { kind: LoadBalancer, facets: [internet_exposed] }
+  Fixture::Net::Firewall:      { kind: Firewall }
+  Fixture::Net::Address:       { kind: IpAddress, facets: [internet_exposed] }
+  Fixture::Net::DnsRecord:     { kind: DnsRecord }
+  # security
+  Fixture::Identity::Role:     { kind: PermissionRole }
+  Fixture::Identity::Policy:   { kind: PermissionPolicy }
+  Fixture::Crypto::Key:        { kind: EncryptionKey }
+  Fixture::Secret::Secret:     { kind: Secret }
+  Fixture::Ops::Trail:         { kind: AuditLog }

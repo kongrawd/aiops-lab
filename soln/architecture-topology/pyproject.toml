@@ -1,0 +1,47 @@
+[project]
+name = "topo"
+version = "0.2.0"
+description = "Local-first cross-cloud topology graph in four layers: architecture, network, application, security"
+requires-python = ">=3.11"
+# Core is stdlib + one YAML parser. The store is sqlite3 (stdlib), so a default
+# install has no compiled dependency and nothing to fail at import time.
+dependencies = [
+    "pyyaml>=6.0",
+]
+
+[project.optional-dependencies]
+aws = ["boto3>=1.34"]
+parquet = ["duckdb>=1.0"]
+# dev includes `parquet` so the parquet test runs rather than silently skipping.
+# It deliberately does NOT include `aws`: tests/unit/test_boundaries.py asserts the CLI
+# works with boto3 absent, and the conformance suite stubs the session, so installing
+# the real SDK here would weaken both.
+dev = ["pytest>=8.0", "ruff>=0.6", "duckdb>=1.0"]
+
+[project.scripts]
+topo = "topo.cli:main"
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["topo"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B"]
+
+[tool.ruff.lint.per-file-ignores]
+# web.py embeds the entire UI (HTML + CSS + JS) as one string literal. Python's
+# line-length rule is not a useful constraint on someone else's language, and wrapping
+# a template literal or a CSS declaration to satisfy it makes the asset harder to read,
+# not easier.
+"topo/web.py" = ["E501"]

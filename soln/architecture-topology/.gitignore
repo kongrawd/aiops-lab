@@ -1,0 +1,14 @@
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.ruff_cache/
+
+# The workspace: a full inventory of an estate (account ids, ARNs, resource
+# payloads). It ignores itself too, but list it here so a workspace created above
+# this directory is covered as well.
+.topo/
+
+# Written by tests/unit/test_boundaries.py to prove the CLI runs with neither
+# boto3 nor duckdb importable.
+tests/_no_optional_deps/
